@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import "./LoginPage.css";
@@ -9,8 +9,27 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [ssoLogin, setSsoLogin] = useState(false);
 
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const emailFromUrl = params.get("email");
+    if (emailFromUrl) {
+      const decodedEmail = atob(emailFromUrl);
+      setEmail(decodedEmail);
+      setSsoLogin(true);
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (ssoLogin &&email) {
+      handleLogin();
+      setSsoLogin(false);
+    }
+  }, [email,ssoLogin]);
 
   const handleLogin = async () => {
     setError("");
@@ -27,13 +46,13 @@ export default function LoginPage() {
       // Check for coordinator or admin (hardcoded)
       if (email.toLowerCase() === "rampriya@gmail.com") {
         role = "coordinator";
-      } 
-      else if (email.toLowerCase() === "admin@gmail.com") {
+      } else if (email.toLowerCase() === "admin@gmail.com") {
         role = "admin";
-      } 
-      else {
+      } else {
         // Use existing endpoint to check if user exists
-        const res = await axios.post(`${API_BASE_URL}/api/auth/login`, { email });
+        const res = await axios.post(`${API_BASE_URL}/api/auth/login`, {
+          email,
+        });
 
         if (!res.data.success) {
           setError(res.data.message || "User not found");
@@ -53,7 +72,6 @@ export default function LoginPage() {
 
       // Redirect to dashboard for all users
       navigate("/dashboard");
-
     } catch (err) {
       setError(err.response?.data?.message || "Login failed");
     }
@@ -68,7 +86,7 @@ export default function LoginPage() {
         <div className="gradient-orb orb-2"></div>
         <div className="gradient-orb orb-3"></div>
       </div>
-      
+
       <div className="login-container">
         <div className="login-glass-box">
           <h1 className="login-title">Mentorship Login</h1>
@@ -93,9 +111,9 @@ export default function LoginPage() {
           {error && <div className="form-error">{error}</div>}
 
           <div className="checkbox-group">
-            <input 
-              type="checkbox" 
-              id="robotCheck" 
+            <input
+              type="checkbox"
+              id="robotCheck"
               className="checkbox-input"
               defaultChecked
             />
